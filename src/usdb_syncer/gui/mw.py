@@ -525,11 +525,11 @@ class MainWindow(Ui_MainWindow, QMainWindow):
     def _export_gap_differences_to_file(self) -> None:
         default_path = (
             settings.get_song_dir().parent
-            / f"{datetime.now():%Y-%m-%d}_gap-differences.txt"
+            / f"{datetime.now():%Y-%m-%d}_gap-bpm-differences.txt"
         )
         path = QFileDialog.getSaveFileName(
             self,
-            caption="Export GAP Differences to File",
+            caption="Export GAP and BPM Differences to File",
             dir=str(default_path),
             filter="Text File (*.txt)",
         )[0]
@@ -544,14 +544,24 @@ class MainWindow(Ui_MainWindow, QMainWindow):
             for song_id in db.all_local_usdb_songs()
             if (song := UsdbSong.get(song_id))
         )
-        difference_count, unresolved_count = write_gap_difference_export(
-            export_path, songs
-        )
+        try:
+            difference_count, unresolved_count = write_gap_difference_export(
+                export_path, songs
+            )
+        except OSError:
+            logger.exception(
+                f"Failed to write GAP/BPM difference report to {export_path}."
+            )
+            notification.error(
+                f"Could not write GAP/BPM difference report to {export_path}. "
+                "See the log for details."
+            )
+            return
         notification.success(
-            f"Exported {difference_count} GAP differences and "
+            f"Exported {difference_count} GAP/BPM differences and "
             f"{unresolved_count} unresolved comparisons."
         )
-        logger.info(f"Exported GAP differences to {export_path}.")
+        logger.info(f"Exported GAP/BPM differences to {export_path}.")
 
     def _show_current_song_in_usdb(self) -> None:
         if song := self.table.current_song():
